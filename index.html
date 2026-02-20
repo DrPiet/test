@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mein Blog</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #ffffff;
+      --bg2:     #f7f7f5;
+      --text:    #1a1a1a;
+      --muted:   #6b7280;
+      --accent:  #2563eb;
+      --border:  #e5e7eb;
+      --radius:  8px;
+      --max-w:   720px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky;
+      top: 0;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      z-index: 100;
+    }
+    .nav-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-logo {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 1.75rem; list-style: none; }
+    .nav-links a {
+      font-size: 0.875rem;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── HERO ── */
+    .hero {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 5rem 1.5rem 3.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-eyebrow {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: .75rem;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+    .hero p {
+      font-size: 1.125rem;
+      color: var(--muted);
+      max-width: 480px;
+    }
+
+    /* ── FILTER TAGS ── */
+    .filters {
+      max-width: var(--max-w);
+      margin: 2rem auto 0;
+      padding: 0 1.5rem;
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+    .tag-btn {
+      border: 1px solid var(--border);
+      background: none;
+      border-radius: 999px;
+      padding: .3rem .85rem;
+      font-size: .8rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .tag-btn:hover, .tag-btn.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    /* ── ARTICLE LIST ── */
+    .posts {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 2rem 1.5rem 5rem;
+    }
+
+    .post-card {
+      display: grid;
+      grid-template-columns: 1fr;
+      padding: 2rem 0;
+      border-bottom: 1px solid var(--border);
+      gap: .5rem;
+      cursor: pointer;
+      transition: opacity .2s;
+    }
+    .post-card:hover { opacity: .75; }
+    .post-card:last-child { border-bottom: none; }
+
+    .post-meta {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      font-size: .8rem;
+      color: var(--muted);
+    }
+    .post-tag {
+      background: var(--bg2);
+      padding: .15rem .6rem;
+      border-radius: 4px;
+      font-weight: 500;
+      font-size: .75rem;
+    }
+    .post-card h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+    }
+    .post-card p {
+      font-size: .95rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .read-more {
+      display: inline-flex;
+      align-items: center;
+      gap: .3rem;
+      font-size: .825rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: .25rem;
+    }
+    .read-more svg { transition: transform .2s; }
+    .post-card:hover .read-more svg { transform: translateX(3px); }
+
+    /* ── MODAL (Artikel-Ansicht) ── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.4);
+      z-index: 200;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+      overflow-y: auto;
+    }
+    .overlay.open { display: flex; }
+
+    .modal {
+      background: var(--bg);
+      border-radius: var(--radius);
+      max-width: 680px;
+      width: 100%;
+      padding: 2.5rem;
+      position: relative;
+      margin: auto;
+    }
+    .modal-close {
+      position: absolute;
+      top: 1.25rem;
+      right: 1.25rem;
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: var(--muted);
+      line-height: 1;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-tag {
+      display: inline-block;
+      background: var(--bg2);
+      border-radius: 4px;
+      padding: .2rem .65rem;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+    .modal h2 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: .75rem;
+    }
+    .modal-meta {
+      font-size: .825rem;
+      color: var(--muted);
+      margin-bottom: 1.75rem;
+      padding-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-body { font-size: .975rem; line-height: 1.8; }
+    .modal-body p { margin-bottom: 1rem; }
+    .modal-body h3 { font-size: 1.1rem; font-weight: 700; margin: 1.5rem 0 .5rem; }
+
+    /* ── ACTIVE NAV LINK ── */
+    .nav-links a.active { color: var(--text); font-weight: 600; }
+
+    /* ── VIEW SWITCHING ── */
+    .view { display: none; }
+    .view.visible { display: block; }
+
+    /* ── ABOUT PAGE ── */
+    .about {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 5rem 1.5rem 5rem;
+    }
+
+    .about-header {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      margin-bottom: 3rem;
+      padding-bottom: 3rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .about-avatar {
+      flex-shrink: 0;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+    }
+    .about-header-text .eyebrow {
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: .4rem;
+    }
+    .about-header-text h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: .4rem;
+    }
+    .about-header-text p {
+      font-size: .95rem;
+      color: var(--muted);
+    }
+
+    .about-section { margin-bottom: 2.75rem; }
+    .about-section h2 {
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+    .about-section p {
+      font-size: 1rem;
+      line-height: 1.8;
+      color: var(--text);
+    }
+    .about-section p + p { margin-top: .75rem; }
+
+    /* Skills */
+    .skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+    .skill-chip {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: .3rem .75rem;
+      font-size: .825rem;
+      color: var(--text);
+    }
+
+    /* Timeline */
+    .timeline { list-style: none; }
+    .timeline li {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 1.25rem;
+      padding: 1.1rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .timeline li:last-child { border-bottom: none; }
+    .tl-year {
+      font-size: .8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      padding-top: .15rem;
+    }
+    .tl-content strong {
+      display: block;
+      font-size: .95rem;
+      font-weight: 700;
+      margin-bottom: .2rem;
+    }
+    .tl-content span {
+      font-size: .875rem;
+      color: var(--muted);
+    }
+
+    /* Contact links */
+    .contact-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+    }
+    .contact-link {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: .45rem 1rem;
+      font-size: .875rem;
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color .2s, color .2s;
+    }
+    .contact-link:hover { border-color: var(--text); }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 2rem 1.5rem;
+      font-size: .825rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 480px) {
+      .modal { padding: 1.5rem; }
+      .about-header { flex-direction: column; align-items: flex-start; gap: 1.25rem; }
+      .timeline li { grid-template-columns: 70px 1fr; gap: .75rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="#">Gedanken&Co.</a>
+    <ul class="nav-links">
+      <li><a href="#" data-view="blog" class="active">Artikel</a></li>
+      <li><a href="#" data-view="about">Über mich</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ══ BLOG VIEW ══ -->
+<div id="view-blog" class="view visible">
+  <header class="hero">
+    <p class="hero-eyebrow">Blog</p>
+    <h1>Ideen, Einblicke&nbsp;&amp;&nbsp;Geschichten</h1>
+    <p>Ein Blog über Design, Technologie und die kleinen Dinge, die das Leben interessant machen.</p>
+  </header>
+  <div class="filters" id="filters">
+    <button class="tag-btn active" data-filter="all">Alle</button>
+    <button class="tag-btn" data-filter="Design">Design</button>
+    <button class="tag-btn" data-filter="Technologie">Technologie</button>
+    <button class="tag-btn" data-filter="Produktivität">Produktivität</button>
+    <button class="tag-btn" data-filter="Leben">Leben</button>
+  </div>
+  <main class="posts" id="posts"></main>
+</div>
+
+<!-- ══ ÜBER MICH VIEW ══ -->
+<div id="view-about" class="view">
+  <div class="about">
+
+    <div class="about-header">
+      <div class="about-avatar" aria-hidden="true">🙂</div>
+      <div class="about-header-text">
+        <p class="eyebrow">Über mich</p>
+        <h1>Hallo, ich bin Alex.</h1>
+        <p>Designer, Schreiber und neugieriger Mensch aus Berlin.</p>
+      </div>
+    </div>
+
+    <div class="about-section">
+      <h2>Wer ich bin</h2>
+      <p>Ich bin freiberuflicher Designer und gelegentlicher Autor mit einer Schwäche für gute Typographie, klare Systeme und langsamen Kaffee. Tagsüber helfe ich Startups dabei, ihre Ideen in verständliche Interfaces zu übersetzen – abends schreibe ich über das, was mich beschäftigt.</p>
+      <p>Dieser Blog ist mein Notizbuch. Kein Redaktionsplan, kein Algorithmus – nur Texte, die ich selbst gerne gelesen hätte.</p>
+    </div>
+
+    <div class="about-section">
+      <h2>Womit ich mich beschäftige</h2>
+      <div class="skills">
+        <span class="skill-chip">UX / Produktdesign</span>
+        <span class="skill-chip">Typographie</span>
+        <span class="skill-chip">Figma</span>
+        <span class="skill-chip">HTML &amp; CSS</span>
+        <span class="skill-chip">Digitale Notizen</span>
+        <span class="skill-chip">Slow Travel</span>
+        <span class="skill-chip">Analoge Fotografie</span>
+        <span class="skill-chip">Lesen</span>
+      </div>
+    </div>
+
+    <div class="about-section">
+      <h2>Werdegang</h2>
+      <ul class="timeline">
+        <li>
+          <span class="tl-year">2024 –</span>
+          <div class="tl-content">
+            <strong>Freiberuflicher Designer</strong>
+            <span>Beratung für digitale Produkte &amp; Schreiben</span>
+          </div>
+        </li>
+        <li>
+          <span class="tl-year">2020 – 24</span>
+          <div class="tl-content">
+            <strong>Lead Designer @ Studio Null</strong>
+            <span>Berlin – Branding &amp; digitale Interfaces</span>
+          </div>
+        </li>
+        <li>
+          <span class="tl-year">2017 – 20</span>
+          <div class="tl-content">
+            <strong>Junior Designer @ Agentur Licht</strong>
+            <span>Hamburg – Web &amp; Print</span>
+          </div>
+        </li>
+        <li>
+          <span class="tl-year">2014 – 17</span>
+          <div class="tl-content">
+            <strong>Studium Kommunikationsdesign</strong>
+            <span>HAW Hamburg</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="about-section">
+      <h2>Kontakt</h2>
+      <div class="contact-links">
+        <a class="contact-link" href="#">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          E-Mail schreiben
+        </a>
+        <a class="contact-link" href="#">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+          LinkedIn
+        </a>
+        <a class="contact-link" href="#">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+          GitHub
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modalClose" aria-label="Schließen">&#x2715;</button>
+    <span class="modal-tag" id="modalTag"></span>
+    <h2 id="modalTitle"></h2>
+    <div class="modal-meta" id="modalMeta"></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  &copy; 2026 Gedanken&amp;Co. &mdash; Mit ♥ geschrieben.
+</footer>
+
+<script>
+  const posts = [
+    {
+      tag: "Design",
+      date: "18. Februar 2026",
+      author: "Anna M.",
+      readTime: "4 min",
+      title: "Warum weniger oft mehr ist – Minimalismus im Webdesign",
+      excerpt: "Weißraum ist kein verlorener Platz. Er ist Atemraum für den Nutzer – und ein Zeichen für Vertrauen in die eigene Botschaft.",
+      body: `
+        <p>Minimalismus im Webdesign bedeutet nicht Leere, sondern Fokus. Wer jedes Element bewusst setzt, zwingt sich, das Wesentliche zu finden.</p>
+        <h3>Die Macht des Weißraums</h3>
+        <p>Weißraum – auch „negative space" genannt – ist der unbesetzte Bereich zwischen Elementen. Er gibt dem Auge Pause und leitet die Aufmerksamkeit dorthin, wo sie gebraucht wird. Zu viele Elemente auf einer Seite erschöpfen den Besucher, bevor er überhaupt gelesen hat.</p>
+        <h3>Typographie als Design</h3>
+        <p>In einem minimalistischen Layout trägt die Schrift die ganze Last. Schriftgröße, Zeilenabstand und Hierarchie werden zum Hauptgestaltungsmittel. Das zwingt Designer, typografische Grundlagen wirklich zu beherrschen.</p>
+        <p>Das Ergebnis: Seiten, die zeitlos wirken und nie überholt aussehen – egal wie schnell sich Trends verändern.</p>
+      `
+    },
+    {
+      tag: "Technologie",
+      date: "12. Februar 2026",
+      author: "Ben K.",
+      readTime: "6 min",
+      title: "Lokale KI: Was passiert, wenn das Modell auf deinem Laptop läuft?",
+      excerpt: "Immer mehr leistungsfähige KI-Modelle laufen direkt auf Consumer-Hardware. Was bedeutet das für Datenschutz, Geschwindigkeit und unsere Abhängigkeit von der Cloud?",
+      body: `
+        <p>Seit Anfang 2025 ist es möglich, Sprachmodelle mit mehreren Milliarden Parametern auf einem normalen Laptop auszuführen – dank quantisierter Modelle und optimierter Runtimes wie llama.cpp oder Ollama.</p>
+        <h3>Der Datenschutz-Vorteil</h3>
+        <p>Wer lokal rechnet, schickt keine Daten in externe Server. Für sensible Dokumente oder vertrauliche Projekte ist das ein entscheidender Punkt. Die KI wird zum Werkzeug, das komplett unter eigener Kontrolle bleibt.</p>
+        <h3>Grenzen der Hardware</h3>
+        <p>Noch sind die lokal lauffähigen Modelle kleiner und weniger fähig als die großen Cloud-Modelle. Aber die Lücke schließt sich schneller als erwartet. Wer heute experimentiert, ist morgen vorbereitet.</p>
+      `
+    },
+    {
+      tag: "Produktivität",
+      date: "5. Februar 2026",
+      author: "Clara S.",
+      readTime: "3 min",
+      title: "Das System hinter meinem zweiten Gehirn",
+      excerpt: "Notizen zu machen ist einfach. Notizen wiederzufinden – das ist die eigentliche Kunst.",
+      body: `
+        <p>Seit Jahren führe ich ein digitales Notizsystem. Was ich gelernt habe: Das Werkzeug ist nebensächlich. Die Struktur entscheidet alles.</p>
+        <h3>Drei Prinzipien</h3>
+        <p><strong>1. Atomare Notizen.</strong> Jede Notiz enthält genau eine Idee. Das erzwingt Klarheit beim Schreiben und macht Notizen wiederverwendbar.</p>
+        <p><strong>2. Links statt Ordner.</strong> Wissen ist ein Netz, keine Hierarchie. Statt Notizen in Ordner zu sortieren, verlinke ich sie miteinander – wie Wikipediaseiten.</p>
+        <p><strong>3. Regelmäßiges Review.</strong> Einmal pro Woche gehe ich alte Notizen durch. Dabei entstehen die besten neuen Verbindungen.</p>
+      `
+    },
+    {
+      tag: "Leben",
+      date: "28. Januar 2026",
+      author: "Daniel F.",
+      readTime: "5 min",
+      title: "Langsamer reisen – schneller ankommen",
+      excerpt: "Wer alles sehen will, sieht meist nichts. Mein Experiment mit dem bewussten Entschleunigen auf Reisen.",
+      body: `
+        <p>Im letzten Sommer habe ich drei Wochen in einem einzigen Land verbracht, statt fünf Länder in zwei Wochen abzuhaken. Es war die beste Reiseentscheidung meines Lebens.</p>
+        <h3>Tiefer statt breiter</h3>
+        <p>Wenn man bleibt, lernt man Rhythmen kennen: den Morgenmarkt, die ruhige Nachmittagsstunde, die Stammkneipe um die Ecke. Touristen kommen und gehen – man selbst wird kurz Teil des Ortes.</p>
+        <h3>Was wirklich im Gedächtnis bleibt</h3>
+        <p>Im Rückblick erinnere ich mich nicht an die Museen. Ich erinnere mich an das Gespräch mit dem Bäcker, der mir erzählte, wie sein Großvater die Backstube gebaut hatte. Das ist der Unterschied zwischen Erleben und Abarbeiten.</p>
+      `
+    },
+    {
+      tag: "Design",
+      date: "20. Januar 2026",
+      author: "Eva L.",
+      readTime: "7 min",
+      title: "Schriftpaare: Wie man Typographie-Kombinationen wählt",
+      excerpt: "Die Wahl der richtigen Schriftpaarung kann ein Design ausmachen oder brechen. Hier sind die Prinzipien, die ich immer wieder anwende.",
+      body: `
+        <p>Gute Typographie ist wie ein gutes Gespräch: Die Stimmen ergänzen sich, ohne sich zu überlagern. Bei der Wahl von Schriftpaaren geht es um Kontrast und Harmonie zugleich.</p>
+        <h3>Kontrast schaffen</h3>
+        <p>Eine Serifen-Überschrift mit einer serifenlosen Mengenschrift ist ein Klassiker – weil der Kontrast funktioniert. Beide Schriften unterscheiden sich im Charakter, ohne miteinander zu streiten.</p>
+        <h3>Gewichte nutzen</h3>
+        <p>Wer keine zweite Schrift hinzufügen möchte, kann mit einer einzelnen Variable-Font-Schrift und unterschiedlichen Gewichten eine starke Hierarchie aufbauen. Manchmal ist weniger tatsächlich mehr.</p>
+      `
+    },
+  ];
+
+  const postsEl   = document.getElementById('posts');
+  const overlay   = document.getElementById('overlay');
+  const modalTag  = document.getElementById('modalTag');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalMeta  = document.getElementById('modalMeta');
+  const modalBody  = document.getElementById('modalBody');
+
+  let activeFilter = 'all';
+
+  function renderPosts(filter) {
+    const filtered = filter === 'all' ? posts : posts.filter(p => p.tag === filter);
+    postsEl.innerHTML = filtered.map((p, i) => `
+      <article class="post-card" data-index="${posts.indexOf(p)}">
+        <div class="post-meta">
+          <span class="post-tag">${p.tag}</span>
+          <span>${p.date}</span>
+          <span>${p.readTime} Lesezeit</span>
+        </div>
+        <h2>${p.title}</h2>
+        <p>${p.excerpt}</p>
+        <span class="read-more">
+          Weiterlesen
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </span>
+      </article>
+    `).join('');
+
+    postsEl.querySelectorAll('.post-card').forEach(card => {
+      card.addEventListener('click', () => openModal(+card.dataset.index));
+    });
+  }
+
+  function openModal(idx) {
+    const p = posts[idx];
+    modalTag.textContent   = p.tag;
+    modalTitle.textContent = p.title;
+    modalMeta.textContent  = `${p.date} · ${p.author} · ${p.readTime} Lesezeit`;
+    modalBody.innerHTML    = p.body;
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  document.getElementById('filters').addEventListener('click', e => {
+    if (!e.target.matches('.tag-btn')) return;
+    document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    activeFilter = e.target.dataset.filter;
+    renderPosts(activeFilter);
+  });
+
+  renderPosts('all');
+
+  // ── VIEW SWITCHING ──
+  const views = {
+    blog:  document.getElementById('view-blog'),
+    about: document.getElementById('view-about'),
+  };
+
+  function showView(name) {
+    Object.entries(views).forEach(([key, el]) => {
+      el.classList.toggle('visible', key === name);
+    });
+    document.querySelectorAll('.nav-links a[data-view]').forEach(a => {
+      a.classList.toggle('active', a.dataset.view === name);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.querySelectorAll('.nav-links a[data-view]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      showView(a.dataset.view);
+    });
+  });
+
+  document.querySelector('.nav-logo').addEventListener('click', e => {
+    e.preventDefault();
+    showView('blog');
+  });
+</script>
+</body>
+</html>
